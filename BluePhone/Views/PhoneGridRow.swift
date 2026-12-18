@@ -1,33 +1,18 @@
-//
-//  PhoneGridRow.swift
-//  BluePhone
-//
-//  Created by Mariana Cantero on 11/28/23.
-//
-
 import SwiftUI
 
 struct PhoneGridRow: View {
-    var labels = ["", "", ""]
+    let labels : [String]
+    
     var body: some View {
-        
-            HStack(spacing: 25){
-                ForEach(0..<3) { index in
-                    NumberButton(key: labels[index])
-                        
-                }
+        HStack(spacing: 25){
+            ForEach(labels, id: \.self) { label in
+                NumberButton(key: label)
             }
-        
-        
-        
-        
-        
+        }
     }
 }
 
-struct PhoneGridRow_Previews: PreviewProvider {
-    static var previews: some View {
-        PhoneGridRow(labels: ["1", "2", "3"])
-            .previewLayout(.fixed(width: 300, height: 100))
-    }
+#Preview {
+    PhoneGridRow(labels: ["1", "2", "3"])
+        .frame(width: 300, height: 100)
 }

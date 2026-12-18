@@ -1,167 +1,103 @@
-//
-//  ContactDetailView.swift
-//  BluePhone
-//
-//  Created by Mariana Cantero on 4/25/24.
-//
-
 import SwiftUI
+import Contacts
 
 struct ContactDetailView: View {
-    var contact: ContactModel
+    let contact: ContactModel
     
     var body: some View {
         VStack{
             Spacer()
-            Image(systemName: "person.circle.fill").foregroundStyle(Color(UIColor.systemGray)).font(.system(size: 120))
-            Text("\(contact.firstname) \(contact.lastname)").font(.largeTitle).foregroundColor(Color.white).multilineTextAlignment(.center).padding(.horizontal)
+            
+            Image(systemName: "person.circle.fill")
+                .foregroundStyle(Color(UIColor.systemGray))
+                .font(.system(size: 120))
+            
+            Text("\(contact.firstname) \(contact.lastname)")
+                .font(.largeTitle)
+                .foregroundColor(Color.white)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
+            
             HStack {
                 Spacer()
-                Menu {
-                    ForEach(contact.phonenumbers, id: \.self) { contactNum in
-                        Button(action: {
-                            message(number: contactNum.value.stringValue)
-                        }, label: {
-                            Text(contactNum.value.stringValue)
-                        })
-                    }
-                    
-                } label:
-                {
-                    ZStack{
-                        RoundedRectangle(cornerRadius: 10).fill(.gray)
-                            .frame(width: 75.0, height: 60.0)
-                        VStack(spacing: 5.0) {
-                            Image(systemName: "message.fill").font(.title2).foregroundStyle(.white)
-                            Text("message").foregroundStyle(.white).font(.caption).bold()
-                        }
-                    }
-                }.menuStyle(ButtonMenuStyle())
+                
+                ContactActionMenu(symbol: "message.fill", label: "message", numbers: contact.phonenumbers, action: sendMessage)
+                
+                ContactActionMenu(symbol: "phone.fill", label: "mobile", numbers: contact.phonenumbers, action: call)
                 
                 
+                ContactActionMenu(symbol: "video.fill", label: "FaceTime", numbers: contact.phonenumbers, action: faceTime)
                 
-//                Button(action: {
-//                    
-//                }, label: {
-//                    ZStack{
-//                        RoundedRectangle(cornerRadius: 10).fill(.gray)
-//                            .frame(width: 75.0, height: 60.0)
-//                        VStack(spacing: 5.0) {
-//                            Image(systemName: "message.fill").font(.title2).foregroundStyle(.white)
-//                            Text("message").foregroundStyle(.white).font(.caption).bold()
-//                        }
-//                    }
-//                            })
-                Menu {
-                    ForEach(contact.phonenumbers, id: \.self) { contactNum in
-                        Button(action: {
-                            call(number: contactNum.value.stringValue)
-                        }, label: {
-                            Text(contactNum.value.stringValue)
-                        })
-                    }
-                    
-                } label:
-                {
-                    ZStack{
-                        RoundedRectangle(cornerRadius: 10).fill(.gray)
-                            .frame(width: 75.0, height: 60.0)
-                        VStack(spacing: 5.0){
-                            Image(systemName: "phone.fill").font(.title2).foregroundStyle(.white)
-                            Text("mobile").foregroundStyle(.white).font(.caption).bold()
-                        }
-                    }
-                }.menuStyle(ButtonMenuStyle())
-//                Button(action: {
-//                    //let phonenumbers = contact.phonenumbers ?? []
-//                    //let number = phonenumbers.first?.value
-//                    let phoneNumber : String = "1-609-783-3559"
-//                    let url = URL(string: "tel:\(phoneNumber)")
-//                    if UIApplication.shared.canOpenURL(url!) {
-//                        UIApplication.shared.open(url!, options: [:], completionHandler: nil)
-//                    }
-//                }, label: {
-//                    ZStack{
-//                        RoundedRectangle(cornerRadius: 10).fill(.gray)
-//                            .frame(width: 75.0, height: 60.0)
-//                        VStack(spacing: 5.0){
-//                            Image(systemName: "phone.fill").font(.title2).foregroundStyle(.white)
-//                            Text("mobile").foregroundStyle(.white).font(.caption).bold()
-//                        }
-//                    }
-//                            })
-                Menu {
-                    ForEach(contact.phonenumbers, id: \.self) { contactNum in
-                        Button(action: {
-                            faceTime(number: contactNum.value.stringValue)
-                        }, label: {
-                            Text(contactNum.value.stringValue)
-                        })
-                    }
-                    
-                } label: 
-                {
-                    ZStack{
-                        RoundedRectangle(cornerRadius: 10).fill(.gray)
-                            .frame(width: 75.0, height: 60.0)
-                        VStack(spacing: 5.0){
-                            Image(systemName: "video.fill").font(.title2).foregroundStyle(.white)
-                            Text("FaceTime").foregroundStyle(.white).font(.caption).bold()
-                        }
-                    }
-                }
-//                Button(action: /*@START_MENU_TOKEN@*/{}/*@END_MENU_TOKEN@*/, label: {
-//                    ZStack{
-//                        RoundedRectangle(cornerRadius: 10).fill(.gray)
-//                            .frame(width: 75.0, height: 60.0)
-//                        VStack(spacing: 5.0){
-//                            Image(systemName: "video.fill").font(.title2).foregroundStyle(.white)
-//                            Text("FaceTime").foregroundStyle(.white).font(.caption).bold()
-//                        }
-//                    }
-//                            })
                 Spacer()
-
             }
-            Spacer()
+            
             Spacer()
         }.toolbar(.hidden, for: .tabBar)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background{
-            Rectangle()
-                .fill(Color(UIColor.systemGray2).gradient)
-                .ignoresSafeArea()
-        }
+                Rectangle()
+                    .fill(Color(UIColor.systemGray2).gradient)
+                    .ignoresSafeArea()
+            }
         
     }
     
+    //MARK: - Private
     
-    func message(number: String){
-        let phoneNumber = number
-        let message = "This is a test message "
-        
-        let sms : String = "sms:\(phoneNumber)&body=\(message)"
-        let strURL : String = sms.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)!
-        UIApplication.shared.open(URL.init(string: strURL)!, options: [:], completionHandler: nil)
+    private func sendMessage(to number: String) {
+        let body = "This is a test message"
+        let sms = "sms:\(number)&body=\(body)"
+        guard let encoded = sms.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let url = URL(string: encoded) else { return }
+        UIApplication.shared.open(url)
     }
     
-    func call(number: String) {
-        let url = URL(string: "tel:\(number)")
-        if UIApplication.shared.canOpenURL(url!)
-        {
-            UIApplication.shared.open(url!, options: [:], completionHandler: nil)
+    private func call(number: String) {
+        guard let url = URL(string: "tel:\(number)"),
+              UIApplication.shared.canOpenURL(url) else { return }
+        UIApplication.shared.open(url)
+    }
+    
+    private func faceTime(number: String) {
+        guard let url = URL(string: "facetime://\(number)"),
+              UIApplication.shared.canOpenURL(url) else { return }
+        UIApplication.shared.open(url)
+    }
+}
+
+// MARK: - Supporting Views
+
+private struct ContactActionMenu: View {
+    let symbol: String
+    let label: String
+    let numbers: [CNLabeledValue<CNPhoneNumber>]
+    let action: (String) -> Void
+    
+    var body: some View {
+        Menu {
+            ForEach(numbers, id: \.self) { contactNum in
+                Button(contactNum.value.stringValue) {
+                    action(contactNum.value.stringValue)
+                }
+            }
+        } label: {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(.gray)
+                    .frame(width: 75, height: 60)
+                VStack(spacing: 5) {
+                    Image(systemName: symbol)
+                        .font(.title2)
+                        .foregroundStyle(.white)
+                    Text(label)
+                        .foregroundStyle(.white)
+                        .font(.caption)
+                        .bold()
+                }
+            }
         }
+        .menuStyle(ButtonMenuStyle())
     }
-    
-    func faceTime(number: String){
-        let url = URL(string: "facetime://\(number)")
-        if UIApplication.shared.canOpenURL(url!)
-        {
-            UIApplication.shared.open(url!, options: [:], completionHandler: nil)
-        }
-        
-    }
-    
 }
 
 #Preview {

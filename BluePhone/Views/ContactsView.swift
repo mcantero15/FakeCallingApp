@@ -1,107 +1,59 @@
-//
-//  PersonView.swift
-//  BluePhone
-//
-//  Created by Mariana Cantero on 11/27/23.
-//
-
 import SwiftUI
-import ContactsUI
 
 struct ContactsView: View {
-    //var wordList : [String] = ["hi", "hello"]
-    @EnvironmentObject var contactsViewModel: ContactsViewModel
+    @Environment(ContactsViewModel.self) var contactsViewModel
     @State private var path = NavigationPath()
-   
     
+    private var sortedContacts : [ContactModel] {
+        contactsViewModel.localContacts.sorted { $0.lastname < $1.lastname }
+    }
     
-    var body: some View
-    {
-        let sortedContacts = contactsViewModel.localContacts.sorted(by: {$0.lastname < $1.lastname})
-        
-        var firstCharacters : [Character] {
-            var firstCharacters = [Character]()
-            for contact in sortedContacts {
-                if let character = contact.lastname.first, !firstCharacters.contains(character) {
-                    firstCharacters.append(character)
-                }
+    private var sectionHeaders : [Character] {
+        var result = [Character]()
+        for contact in sortedContacts {
+            let initial = contact.lastname.isEmpty ? contact.firstname.first : contact.lastname.first
+            if let character = initial, !result.contains(character) {
+                result.append(character)
             }
-            return firstCharacters
         }
-        
-        
+        return result
+    }
+    
+    
+    var body: some View {
         NavigationStack(path: $path){
             List{
-                ForEach(firstCharacters, id: \.self) { character in
+                ForEach(sectionHeaders, id: \.self) { character in
                     Section(header: Text(String(character))) {
-                        ForEach(sortedContacts.filter({
-                            if $0.lastname == ""
-                            {
-                                $0.firstname.first == character
-                            }
-                            else {
-                                $0.lastname.first == character
-                            }
-                                })) { contact in
-                            Button(action: {
+                        ForEach(sortedContacts.filter{ contact in
+                            let initial = contact.lastname.isEmpty ? contact.firstname.first : contact.lastname.first
+                            return initial == character
+                        }) { contact in
+                            Button {
                                 path.append(contact)
-                            }, label: {
+                            } label: {
                                 ContactListRowView(contact: contact)
                                     .contentShape(Rectangle())
-                            })
+                            }
                             .buttonStyle(PlainButtonStyle())
-                            //                    NavigationLink{
-                            //                        ContactDetailView(contact: contact)
-                            //                    } label: {
-                            //                        Text(contact.firstname ?? "Hi")
-                            //                            .bold()
-                            //                    }
                             
                         }
                         
                     }
                     
                 }
-                
-                
-                
             }
             .navigationTitle("Contacts")
             .listStyle(.plain)
             .navigationDestination(for: ContactModel.self) { contact in
                 ContactDetailView(contact: contact)
             }
-//            .onAppear{
-//                contactsViewModel.getLocalContacts()
-//            }
+            
         }
-        
-//        NavigationStack {
-//            List(contactsViewModel.localContacts) { contact in
-//                NavigationLink{
-//                    ContactDetailView(contact: contact)
-//                        
-//                } label:
-//                {
-//                    Text(contact.firstname ?? "")
-//                }
-//                Text(contact.firstname ?? "")
-//                
-//            }
-//
-//            .navigationTitle("Contacts")
-//        }
-        
-              
     }
 }
 
-struct PersonView_Previews: PreviewProvider {
-    static var previews: some View {
-        
-        NavigationStack {
-            ContactsView()
-        }
-        .environmentObject(ContactsViewModel())
-    }
+#Preview {
+    ContactsView()
+        .environment(ContactsViewModel())
 }

@@ -1,154 +1,140 @@
-//
-//  CallingSessionView.swift
-//  BluePhone
-//
-//  Created by Mariana Cantero on 3/7/24.
-//
-//This view needs to be connected to two routers so that when the end button is pressed, the routers return to their root which would be the initial tab view 
-//
-//
 import Contacts
-import ContactsUI
 import SwiftUI
 import AVFAudio
+import TranscriptionKit
 
 struct CallingSessionView: View {
-    @EnvironmentObject var router: ReceiveCallRouter
-    
-    
-//    @Environment(\.presentationMode) var presentationMode
-    //@Environment(\.dismiss) var dismiss
-    @State private var audioPlayer: AVAudioPlayer!
-    @State private var isContactViewPresented = false
-//    @State private var isContactPickerPresented = false
-//    @State private var selectedContact: CNContact?
     var action: () -> Void
-    
     var iscalling: Bool
-    
     let call : CallOptionModel
     
+    @State private var audioPlayer: AVAudioPlayer?
+    @State private var isContactViewPresented = false
+    @State var speechRecognizer = SpeechRecognizer()
+    @State var locationManager = LocationManager()
+    
     var body: some View {
-//        NavigationStack {
-            ZStack {
-                Color(UIColor.systemGray)
-                    .ignoresSafeArea()
-                VStack {
-                    HStack {
-                        Image(systemName: "person.circle.fill")
+        ZStack {
+            Color(UIColor.systemGray)
+                .ignoresSafeArea()
+            VStack {
+                HStack {
+                    Image(systemName: "person.circle.fill")
+                        .foregroundColor(Color(UIColor.systemGray3))
+                        .font(.system(size: 50))
+                        .bold()
+                    VStack(alignment: .leading) {
+                        Text("calling mobile...")
                             .foregroundColor(Color(UIColor.systemGray3))
-                            .font(.system(size: 50))
+                            .font(.headline)
                             .bold()
-                        VStack(alignment: .leading) {
-                            Text("calling mobile...")
-                                .foregroundColor(Color(UIColor.systemGray3))
-                                .font(.headline)
-                                .bold()
-                            
-                            Text(call.callerName)
-                                .foregroundColor(.white)
-                                .font(.system(size: 40))
-                                .bold()
-                        }
-                        Spacer()
+                        
+                        Text(call.callerName)
+                            .foregroundColor(.white)
+                            .font(.system(size: 40))
+                            .bold()
                     }
-                    .padding()
                     Spacer()
-                    
-                    Grid(alignment: .center, horizontalSpacing: 30, verticalSpacing: 10) {
-                        GridRow{
-                            SessionButtonView(caption: "Speaker", symbol: "speaker.wave.3.fill", buttonColor: .systemGray2)
-                            SessionButtonView(caption: "FaceTime", symbol: "questionmark.video.fill", buttonColor: .systemGray2)
-                            Button {
-                                print("this button works")
-                                playSound(soundName: "helpAlarm")
-                               
-                            } label: {
-                                SessionButtonView(caption: "Alarm", symbol: "speaker.badge.exclamationmark.fill", buttonColor: .systemGray2)
-                            }
-                            
+                }
+                .padding()
+                Spacer()
+                
+                Grid(alignment: .center, horizontalSpacing: 30, verticalSpacing: 10) {
+                    GridRow{
+                        SessionButtonView(caption: "Speaker", symbol: "speaker.wave.3.fill", buttonColor: .systemGray2)
+                        Button {
+                            sendLocationMessage()
+                        } label: {
+                            SessionButtonView(caption: "Location", symbol: "location.fill", buttonColor: .systemGray2)
                         }
                         
-                        GridRow{
-                            Button {
-                                isContactViewPresented = true
-                                //isContactPickerPresented = true
-                            } label: {
-                                SessionButtonView(caption: "Contacts", symbol: "person.circle.fill", buttonColor: .systemGray2)
-                            }
-                            EndButtonView().environment(\.endAction, action)
-//                            Button(action: {
-//                                endCallButtonPressed()
-//                            }, label: {
-//                                SessionButtonView(caption: "End", symbol: "phone.down.fill", buttonColor: .blue)
-//                            })
+                        Button {
+                            playSound(soundName: "helpAlarm")
                             
-                            
-                            Button(action: {
-                                let number = ""
-                                let message = "This is a test message "
-                                
-                                let sms : String = "sms:\(number)&body=\(message)"
-                                let strURL : String = sms.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)!
-                                UIApplication.shared.open(URL.init(string: strURL)!, options: [:], completionHandler: nil)
-//                                if let url = URL(string: "sms://\(number)&body=\(message)") {
-//                                    if UIApplication.shared.canOpenURL(url) {
-//                                        UIApplication.shared.open(url)
-//                                    }
-//                                }
-                                
-                            }, label: {
-                                SessionButtonView(caption: "Message", symbol: "message.fill", buttonColor: .systemGray2)
-                            })
+                        } label: {
+                            SessionButtonView(caption: "Alarm", symbol: "speaker.badge.exclamationmark.fill", buttonColor: .systemGray2)
+                        }
+                        
+                    }
+                    
+                    GridRow{
+                        Button {
+                            isContactViewPresented = true
+                        } label: {
+                            SessionButtonView(caption: "Contacts", symbol: "person.circle.fill", buttonColor: .systemGray2)
+                        }
+                        EndButtonView(action: action)
+                        Button {
+                            sendMessage(to: "6098017249", body: "I am at ")
+                        } label: {
+                            SessionButtonView(caption: "Message", symbol: "message.fill", buttonColor: .systemGray2)
                         }
                     }
-                     .padding()
                 }
-                .padding(.horizontal)
+                .padding()
             }
-            .navigationBarBackButtonHidden(true)
-            .toolbar(.hidden, for: .tabBar)
-            .sheet(isPresented: $isContactViewPresented, content: {
-                ContactsView()
-            })
-            .onAppear{
-                
-                
-               //play the voice recording
-                playSound(soundName: call.fileName)
-                
-                
-                
-                
-            }
-
+            .padding(.horizontal)
+        }
+        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .tabBar)
+        .sheet(isPresented: $isContactViewPresented, content: {
+            ContactsView()
+        })
+        .onAppear{
+            startRecording()
+        }
+        .onDisappear {
+            stopRecording()
+        }
+        
     }
     
-    func endCallButtonPressed() {
-        router.navigateToRoot()
-        //dismiss()
+    
+    // MARK: -
+    
+    private func sendLocationMessage() {
+        let number = ""
+        let body = "\(locationManager.location?.coordinate.latitude ?? 0.0), \(locationManager.location?.coordinate.longitude ?? 0.0)"
+        sendMessage(to: number, body: body)
     }
     
-    func playSound(soundName : String) {
+    private func sendMessage(to number: String, body: String) {
+        let sms = "sms:\(number)&body=\(body)"
+        guard let strURL = sms.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let url = URL(string: strURL) else { return }
+        UIApplication.shared.open(url)
+    }
+    
+    private func playSound(soundName: String) {
         guard let soundFile = NSDataAsset(name: soundName) else {
-            print("Could not read file name")
+            print("CallingSessionView: could not find \(soundName) audio asset")
             return
         }
         do {
             audioPlayer = try AVAudioPlayer(data: soundFile.data)
-            audioPlayer.play()
+            audioPlayer?.play()
         } catch {
-            print("Error")
+            print("CallingSessionView: failed to play sound — \(error)")
         }
+    }
+    
+    private func startRecording() {
+        speechRecognizer.resetTranscript()
+        speechRecognizer.startTranscribing()
+    }
+    
+    private func stopRecording() {
+        speechRecognizer.stopTranscribing()
+        print("hey")
+        print(speechRecognizer.transcript)
     }
     
 }
 
-
-
 #Preview {
-    
-    
-    CallingSessionView(action: {}, iscalling: true, call: CallOptionModel(type: "Outgoing", name: "Ask for a ride", fileName: "Rec 1", duration: "0:00", callerName: "Amy"))
-
+    CallingSessionView(
+        action: {},
+        iscalling: true,
+        call: CallOptionModel(type: "Outgoing", name: "Ask for a ride", fileName: "Rec 1", duration: "0:00", callerName: "Amy")
+    )
 }

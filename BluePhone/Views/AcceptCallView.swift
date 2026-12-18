@@ -1,18 +1,14 @@
-//
-//  AcceptCallView.swift
-//  BluePhone
-//
-//  Created by Mariana Cantero on 5/24/24.
-//
-
 import SwiftUI
 import AVFAudio
 
 struct AcceptCallView: View {
-    @EnvironmentObject var router: ReceiveCallRouter
-    @State private var audioPlayer: AVAudioPlayer!
-    @State var playsound : Bool = true
+    
     let call : CallOptionModel
+    let router: ReceiveCallRouter
+    
+    @State private var audioPlayer: AVAudioPlayer?
+    @State var isRinging = true
+    
     
     var body: some View {
         ZStack {
@@ -41,10 +37,10 @@ struct AcceptCallView: View {
                 Spacer()
                 
                 HStack {
-                    Button(action: {
-                        playsound = false
+                    Button {
+                        stopRinging()
                         router.navigateBack()
-                    }, label: {
+                    } label: {
                         VStack {
                             ZStack {
                                 Circle()
@@ -57,12 +53,11 @@ struct AcceptCallView: View {
                             Text("Decline")
                                 .foregroundStyle(Color.white)
                         }
-                    })
-                    
+                    }
                     Spacer()
                     
                     Button(action: {
-                        playsound = false
+                        stopRinging()
                         router.navigate(to: .callingSession(call: call))
                     }, label: {
                         VStack {
@@ -80,54 +75,42 @@ struct AcceptCallView: View {
                     })
                 }
                 .padding()
-                
             }
             .padding(.horizontal)
             
         }.navigationBarBackButtonHidden(true)
-        .toolbar(.hidden,for: .tabBar)
-        .onAppear{
-        
-                playSound(soundName: "Ringtone")
-            
-        }
-        .onDisappear{
-            playSound(soundName: "Ringtone")
-        }
-        
+            .toolbar(.hidden,for: .tabBar)
+            .onAppear{
+                startRinging()
+            }
+            .onDisappear{
+                stopRinging()
+            }
     }
-    
-    
-    
-    
-    func playSound(soundName: String) {
-        guard let soundFile = NSDataAsset(name: soundName) else {
-            print("Could not read file name")
+
+    private func startRinging() {
+        guard let soundFile = NSDataAsset(name: "Ringtone") else {
+            print("AcceptCallView: could not find Ringtone audio asset")
             return
         }
-        do
-        {
-            if playsound{
-                audioPlayer = try AVAudioPlayer(data: soundFile.data)
-                audioPlayer.play()
-            }
-            else {
-                audioPlayer.pause()
-            }
+        do {
+            audioPlayer = try AVAudioPlayer(data: soundFile.data)
+            audioPlayer?.numberOfLoops = -1  // loop until stopped
+            audioPlayer?.play()
         } catch {
-            print("Error")
+            print("AcceptCallView: failed to play ringtone — \(error)")
         }
     }
     
-    
-    
-    
-    
+    private func stopRinging() {
+        audioPlayer?.stop()
+        isRinging = false
+    }
 }
 
-//add ringtone on appear, and should disappear when user accepts call
-
-
 #Preview {
-    AcceptCallView(call: CallOptionModel(type: "Outgoing", name: "Ask for a ride", fileName: "Rec 1", duration: "0:00", callerName: "Amy"))
+    AcceptCallView(
+        call: CallOptionModel(type: "Incoming", name: "Ask for a ride", fileName: "Rec 1", duration: "0:00", callerName: "Amy"),
+        router: ReceiveCallRouter()
+    )
 }

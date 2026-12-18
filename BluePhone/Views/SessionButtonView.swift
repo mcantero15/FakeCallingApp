@@ -1,21 +1,11 @@
-//
-//  SessionButtonView.swift
-//  BluePhone
-//
-//  Created by Mariana Cantero on 3/7/24.
-//
-
 import SwiftUI
 
 struct SessionButtonView: View {
-    var caption : String
-    var symbol : String
-    var buttonColor: UIColor
+    let caption : String
+    let symbol : String
+    let buttonColor: UIColor
     
     var body: some View {
-//        Button {
-//            
-//        } label: {
             VStack {
                 ZStack {
                     Circle()
@@ -23,14 +13,11 @@ struct SessionButtonView: View {
                         .frame(width: 80, height: 80)
                     Image(systemName: symbol)
                         .font(.title)
-                        .foregroundColor(.white)
+                        .foregroundStyle(.white)
                 }
                 Text(caption)
                     .foregroundStyle(Color(UIColor.white))
             }
-            
-//        }
-//        .accentColor(.white)
     }
 }
 

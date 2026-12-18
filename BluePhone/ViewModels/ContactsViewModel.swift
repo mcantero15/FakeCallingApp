@@ -1,49 +1,42 @@
-//
-//  ContactsViewModel.swift
-//  BluePhone
-//
-//  Created by Mariana Cantero on 4/3/24.
-//
-
 import Foundation
 import Contacts
+import Observation
 
-class ContactsViewModel: ObservableObject 
-{
-    @Published var localContacts: [ContactModel] = []
-    //@Published var localContacts: [CNContact] = []
-    func getLocalContacts() {
-        //Perform the contact store method asynchonously so it doesn't block the UI
-        DispatchQueue(label: "get contacts").async {
-            do {
-                        //Ask for permission
-                        let store = CNContactStore()
-                        
-                        //List of keys we want to get
-                        let keys = [CNContactPhoneNumbersKey,
-                                    CNContactGivenNameKey,
-                                    CNContactFamilyNameKey] as [CNKeyDescriptor]
-                        
-                        //Create a fetch request
-                        let fetchRequest = CNContactFetchRequest(keysToFetch: keys)
-                        
-                        //Get the contacts on the user's phone
-                        try store.enumerateContacts(with: fetchRequest, usingBlock: { contact, success in
-                            // do something
-                            DispatchQueue.main.async {
-                                //self.localContacts.append(contact)
-                                self.localContacts.append(ContactModel(firstname: contact.givenName, lastname: contact.familyName, phonenumbers: contact.phoneNumbers))
-                            }
-                        })
-                    }
-                    catch {
-                        //Handle error
-                    }
+@Observable
+class ContactsViewModel {
+    var localContacts: [ContactModel] = []
+    
+    /// Loads user contacts in the background
+    @MainActor
+    func loadContacts() async {
+        do {
+            let store = CNContactStore()
+            
+            // Request Permission
+            try await store.requestAccess(for: .contacts)
+            
+            // Contact properties to retrieve
+            let keys: [CNKeyDescriptor] = [CNContactPhoneNumbersKey, CNContactGivenNameKey, CNContactFamilyNameKey] as [CNKeyDescriptor]
+            
+            let fetchRequest = CNContactFetchRequest(keysToFetch: keys)
+            
+            // build contacts array in a background thread
+            let contacts = try await Task.detached {
+                var result : [ContactModel] = []
+                try store.enumerateContacts(with: fetchRequest) { contact, _ in
+                    result.append(ContactModel(firstname: contact.givenName,
+                                               lastname: contact.familyName,
+                                               phonenumbers: contact.phoneNumbers))
+                }
+                return result
+            }.value
+            
+            self.localContacts = contacts
+            
+        } catch {
+            print("Failed to load contacts: \(error)")
+            
         }
-        
-        
-        
-        
         
     }
 }

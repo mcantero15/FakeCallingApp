@@ -1,18 +1,10 @@
-//
-//  ContactListRowView.swift
-//  BluePhone
-//
-//  Created by Mariana Cantero on 4/25/24.
-//
-
 import SwiftUI
 
 struct ContactListRowView: View {
-    var contact: ContactModel
+    let contact: ContactModel
     var body: some View {
         HStack{
             Text("\(contact.firstname) \(contact.lastname)")
-                //.bold()
             Spacer()
         }
     }

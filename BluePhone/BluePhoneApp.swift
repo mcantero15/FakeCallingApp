@@ -1,26 +1,23 @@
-//
-//  BluePhoneApp.swift
-//  BluePhone
-//
-//  Created by Mariana Cantero on 9/22/23.
-//
-
 import SwiftUI
 
 @main
 struct BluePhoneApp: App {
+    @State var callOptionViewModel: CallOptionViewModel = CallOptionViewModel()
+    @State private var contactsViewModel: ContactsViewModel = ContactsViewModel()
     
-    @StateObject var callOptionViewModel: CallOptionViewModel = CallOptionViewModel()
-    @StateObject var contactsViewModel: ContactsViewModel = ContactsViewModel()
-    //@Bindable private var baseRouter = BaseRouter()
+    init() {
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.shadowColor = .black.withAlphaComponent(0.3)
+        UITabBar.appearance().standardAppearance = appearance
+        UITabBar.appearance().scrollEdgeAppearance = appearance
+    }
+    
     var body: some Scene {
         WindowGroup {
-            
-                MainView()
-            .environmentObject(callOptionViewModel)
-            .environmentObject(contactsViewModel)
-            //.environment(baseRouter)
+            MainView()
+                .environment(callOptionViewModel)
+                .environment(contactsViewModel)
         }
-        
     }
 }
